@@ -133,7 +133,7 @@ export const PlanoDatabase = {
       const params = [
         planoData.titulo || '',
         Array.isArray(planoData.disciplinas) ? planoData.disciplinas.join(', ') : (planoData.disciplinas || ''),
-        planoData.publico_alvo || '',
+        planoData.publicoAlvo || '',
         planoData.duracao || '',
         planoData.escola || '',
         planoData.resumo || '',
@@ -160,7 +160,7 @@ export const PlanoDatabase = {
       const params = [
         planoData.titulo || '',
         Array.isArray(planoData.disciplinas) ? planoData.disciplinas.join(', ') : (planoData.disciplinas || ''),
-        planoData.publico_alvo || '',
+        planoData.publicoAlvo || '',
         planoData.duracao || '',
         planoData.escola || '',
         planoData.resumo || '',
@@ -189,11 +189,13 @@ export const PlanoDatabase = {
       // Parse JSON fields usando os nomes corretos do banco
       return {
         ...row,
+        // Converte nomes do banco (snake_case) para JavaScript (camelCase)
+        publicoAlvo: row.publico_alvo,
+        criteriosAvaliacao: JSON.parse(row.criterios_avaliacao || '[]'),
+        passoAPasso: JSON.parse(row.passo_a_passo || '[]'),
         objetivos: JSON.parse(row.objetivos || '[]'),
         habilidades: JSON.parse(row.habilidades || '[]'),
-        recursos: JSON.parse(row.recursos || '[]'),
-        criteriosAvaliacao: JSON.parse(row.criterios_avaliacao || '[]'),
-        passoAPasso: JSON.parse(row.passo_a_passo || '[]')
+        recursos: JSON.parse(row.recursos || '[]')
       };
     } catch (error) {
       console.error('Erro ao obter plano:', error);
@@ -203,7 +205,12 @@ export const PlanoDatabase = {
 
   listarPlanos: () => {
     try {
-      return statements.getAllPlanos.all();
+      const rows = statements.getAllPlanos.all();
+      // Converte nomes do banco para camelCase
+      return rows.map(row => ({
+        ...row,
+        publicoAlvo: row.publico_alvo
+      }));
     } catch (error) {
       console.error('Erro ao listar planos:', error);
       return [];
@@ -213,7 +220,12 @@ export const PlanoDatabase = {
   buscarPlanos: (termo) => {
     try {
       const searchTerm = `%${termo}%`;
-      return statements.searchPlanos.all(searchTerm, searchTerm, searchTerm);
+      const rows = statements.searchPlanos.all(searchTerm, searchTerm, searchTerm);
+      // Converte nomes do banco para camelCase
+      return rows.map(row => ({
+        ...row,
+        publicoAlvo: row.publico_alvo
+      }));
     } catch (error) {
       console.error('Erro ao buscar planos:', error);
       return [];

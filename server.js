@@ -714,7 +714,7 @@ app.get('/api/backup', (req, res) => {
   }
 });
 
-// 🔹 Rota para página inicial com lista de formulários
+// 🔹 Rota para página inicial minimalista
 app.get('/', (req, res) => {
   res.send(`
 <!DOCTYPE html>
@@ -722,174 +722,211 @@ app.get('/', (req, res) => {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📚 Sistema de Planos de Aula - Portal</title>
+    <title>📚 Sistema de Planos de Aula</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
+        * {
             margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             padding: 20px;
         }
+
         .container {
-            max-width: 800px;
-            margin: 0 auto;
             background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            padding: 60px 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
             overflow: hidden;
         }
-        .header {
-            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
-            color: white;
-            padding: 40px 30px;
-            text-align: center;
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
         }
-        .header h1 {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-            font-weight: 300;
+
+        .logo {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
-        .header p {
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 12px;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            color: #718096;
             font-size: 1.1rem;
-            opacity: 0.9;
+            margin-bottom: 40px;
+            line-height: 1.5;
         }
-        .content {
-            padding: 40px;
-        }
-        .card-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        .card {
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 10px;
-            padding: 25px;
-            text-align: center;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            border-color: #3498db;
-        }
-        .card i {
-            font-size: 3rem;
-            color: #3498db;
-            margin-bottom: 15px;
-        }
-        .card h3 {
-            color: #2c3e50;
-            margin-bottom: 10px;
-            font-size: 1.3rem;
-        }
-        .card p {
-            color: #7f8c8d;
-            font-size: 0.9rem;
-            margin-bottom: 15px;
-        }
-        .btn {
-            background: #3498db;
+
+        .main-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            padding: 12px 25px;
-            border-radius: 6px;
+            padding: 18px 36px;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
             text-decoration: none;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
             transition: all 0.3s ease;
-            font-size: 0.9rem;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            margin-bottom: 30px;
         }
-        .btn:hover {
-            background: #2980b9;
+
+        .main-button:hover {
             transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+            text-decoration: none;
+            color: white;
         }
+
+        .main-button i {
+            font-size: 1.2rem;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .feature {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: #f7fafc;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            color: #4a5568;
+        }
+
+        .feature i {
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+
         .status {
-            background: #d4edda;
-            color: #155724;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            border: 1px solid #c3e6cb;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #48bb78;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);
         }
+
         .status i {
-            margin-right: 10px;
+            font-size: 0.8rem;
         }
-        @media (max-width: 768px) {
-            .card-grid {
-                grid-template-columns: 1fr;
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 40px 30px;
+                margin: 20px;
             }
-            .header h1 {
-                font-size: 2rem;
+
+            .logo {
+                font-size: 3rem;
+            }
+
+            h1 {
+                font-size: 1.7rem;
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .main-button {
+                padding: 16px 32px;
+                font-size: 1rem;
+            }
+
+            .status {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin-bottom: 20px;
+                align-self: center;
             }
         }
     </style>
 </head>
 <body>
+    <div class="status">
+        <i class="fas fa-circle"></i>
+        Online
+    </div>
+
     <div class="container">
-        <div class="header">
-            <h1><i class="fas fa-graduation-cap"></i> Sistema de Planos de Aula</h1>
-            <p>Portal de acesso aos formulários e ferramentas de extração de PDFs</p>
+        <div class="logo">
+            <i class="fas fa-graduation-cap"></i>
         </div>
+        
+        <h1>Sistema de Planos de Aula</h1>
+        <p class="subtitle">Crie e gerencie planos de aula com inteligência artificial</p>
+        
+        <a href="formulario-inteligente.html" class="main-button">
+            <i class="fas fa-rocket"></i>
+            Começar Agora
+        </a>
 
-        <div class="content">
-            <div class="status">
-                <i class="fas fa-check-circle"></i>
-                <strong>Servidor Online!</strong> API funcionando corretamente na porta 3000
+        <div class="features">
+            <div class="feature">
+                <i class="fas fa-robot"></i>
+                <span>IA Integrada</span>
             </div>
-
-            <div class="card-grid">
-                <div class="card" onclick="window.open('formulario-inteligente.html', '_blank')" style="border: 3px solid #3498db; background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%); transform: scale(1.05);">
-                    <i class="fas fa-brain"></i>
-                    <h3>🤖 Formulário Inteligente</h3>
-                    <p style="font-weight: bold; color: #2c3e50; font-size: 1.1rem;">Sistema completo com IA integrada</p>
-                    <small style="color: #27ae60; font-weight: bold;">✨ Processamento automático de PDFs</small><br>
-                    <small style="color: #27ae60; font-weight: bold;">🎨 Interface moderna e intuitiva</small><br>
-                    <small style="color: #27ae60; font-weight: bold;">💾 Salvamento automático</small>
-                    <a href="formulario-inteligente.html" class="btn" target="_blank" style="margin-top: 15px; background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
-                        <i class="fas fa-rocket"></i> Usar Formulário Inteligente
-                    </a>
-                </div>
+            <div class="feature">
+                <i class="fas fa-file-pdf"></i>
+                <span>Processa PDFs</span>
             </div>
-
-            <div style="text-align: center; margin-top: 30px;">
-                <h3><i class="fas fa-rocket"></i> Como Usar o Formulário Inteligente</h3>
-                <p style="color: #7f8c8d; margin-bottom: 20px; font-size: 1.1rem;">
-                    Sistema completo para criação e edição de planos de aula
-                </p>
-                <div style="background: linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%); padding: 25px; border-radius: 15px; text-align: left; border: 1px solid #dee2e6;">
-                    <h4 style="color: #3498db; margin-bottom: 15px;"><i class="fas fa-magic"></i> Funcionalidades Principais:</h4>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <i class="fas fa-robot" style="color: #27ae60;"></i>
-                            <span>Processamento com IA</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <i class="fas fa-edit" style="color: #3498db;"></i>
-                            <span>Edição em tempo real</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <i class="fas fa-save" style="color: #f39c12;"></i>
-                            <span>Salvamento automático</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <i class="fas fa-download" style="color: #9b59b6;"></i>
-                            <span>Múltiplas exportações</span>
-                        </div>
-                    </div>
-                    <h4 style="color: #3498db; margin-bottom: 15px;"><i class="fas fa-list-ol"></i> Como usar:</h4>
-                    <ol style="color: #2c3e50; padding-left: 20px; line-height: 1.6;">
-                        <li><strong>Upload:</strong> Arraste um PDF ou clique para selecionar</li>
-                        <li><strong>Processamento:</strong> A IA extrairá automaticamente os dados</li>
-                        <li><strong>Edição:</strong> Ajuste as informações conforme necessário</li>
-                        <li><strong>Visualização:</strong> Veja uma prévia formatada do plano</li>
-                        <li><strong>Exportação:</strong> Baixe em JSON, PDF ou outros formatos</li>
-                    </ol>
-                </div>
+            <div class="feature">
+                <i class="fas fa-edit"></i>
+                <span>Edição Rápida</span>
+            </div>
+            <div class="feature">
+                <i class="fas fa-download"></i>
+                <span>Exportação</span>
             </div>
         </div>
     </div>

@@ -7,18 +7,18 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.2.4/docx.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/9.5.1/docx.umd.js"></script>
     <style>
         :root {
-            --primary: #3498db;
-            --secondary: #2c3e50;
-            --success: #27ae60;
-            --danger: #e74c3c;
-            --warning: #f39c12;
-            --light: #f8f9fa;
-            --dark: #2c3e50;
-            --border: #dee2e6;
-            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #48bb78;
+            --danger: #f56565;
+            --warning: #ed8936;
+            --light: #f7fafc;
+            --dark: #2d3748;
+            --border: #e2e8f0;
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
             --transition: all 0.3s ease;
         }
 
@@ -29,8 +29,8 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             min-height: 100vh;
             color: var(--dark);
         }
@@ -41,15 +41,28 @@
             background: white;
             min-height: 100vh;
             box-shadow: var(--shadow);
+            border-radius: 24px;
+            overflow: hidden;
         }
 
         .header {
-            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
             color: white;
             padding: 25px 30px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
         }
 
         .header h1 {
@@ -182,15 +195,17 @@
         .plan-item {
             background: white;
             border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 15px;
-            margin-bottom: 10px;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
             cursor: pointer;
             transition: var(--transition);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
 
         .plan-item:hover {
-            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
             border-color: var(--primary);
         }
 
@@ -241,11 +256,12 @@
         .form-group textarea,
         .form-group select {
             width: 100%;
-            padding: 10px 12px;
+            padding: 12px 16px;
             border: 2px solid var(--border);
-            border-radius: 6px;
+            border-radius: 12px;
             font-size: 0.95rem;
             transition: var(--transition);
+            background: white;
         }
 
         .form-group input:focus,
@@ -253,7 +269,7 @@
         .form-group select:focus {
             outline: none;
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
         }
 
         .form-group textarea {
@@ -263,8 +279,8 @@
 
         .array-container {
             border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 15px;
+            border-radius: 12px;
+            padding: 20px;
             background: var(--light);
         }
 
@@ -284,9 +300,10 @@
         .step-card {
             background: var(--light);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 15px;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
 
         .step-header {
@@ -297,50 +314,56 @@
         }
 
         .step-number {
-            background: var(--primary);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
             color: white;
-            padding: 5px 10px;
-            border-radius: 15px;
+            padding: 8px 16px;
+            border-radius: 20px;
             font-size: 0.8rem;
             font-weight: bold;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
         }
 
         .btn {
-            padding: 8px 16px;
+            padding: 12px 20px;
             border: none;
-            border-radius: 5px;
+            border-radius: 12px;
             cursor: pointer;
             font-size: 0.9rem;
+            font-weight: 600;
             transition: var(--transition);
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             text-decoration: none;
             color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
 
         .btn-primary {
-            background: var(--primary);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
         }
 
         .btn-primary:hover {
-            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
         }
 
         .btn-success {
-            background: var(--success);
+            background: linear-gradient(135deg, var(--success) 0%, #38a169 100%);
         }
 
         .btn-success:hover {
-            background: #219a52;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(72, 187, 120, 0.4);
         }
 
         .btn-danger {
-            background: var(--danger);
+            background: linear-gradient(135deg, var(--danger) 0%, #e53e3e 100%);
         }
 
         .btn-danger:hover {
-            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(245, 101, 101, 0.4);
         }
 
         .btn-secondary {
@@ -350,6 +373,20 @@
 
         .btn-secondary:hover {
             background: #7f8c8d;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
         }
 
         .btn-small {
@@ -362,9 +399,10 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 25px;
-            padding: 20px;
+            padding: 24px;
             background: var(--light);
-            border-radius: 8px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
 
         .loading {
@@ -390,10 +428,11 @@
         }
 
         .alert {
-            padding: 15px;
-            border-radius: 6px;
+            padding: 20px;
+            border-radius: 12px;
             margin-bottom: 20px;
             display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
 
         .alert-success {
@@ -588,7 +627,7 @@
                 </div>
 
                 <h3><i class="fas fa-folder"></i> Planos Salvos</h3>
-                <div class="plans-list" id="plansList">
+                <div class="plans-list" id="plansListSidebar">
                     <!-- Planos serão carregados dinamicamente -->
                 </div>
             </aside>
@@ -762,13 +801,13 @@
                         </p>
 
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
-                            <button class="btn btn-outline" onclick="exportAllPlans('pdf')">
+                            <button class="btn btn-primary" onclick="exportAllPlans('pdf')">
                                 <i class="fas fa-file-pdf"></i> Exportar como PDF
                             </button>
-                            <button class="btn btn-outline" onclick="exportAllPlans('docx')">
+                            <button class="btn btn-primary" onclick="exportAllPlans('docx')">
                                 <i class="fas fa-file-word"></i> Exportar como Word
                             </button>
-                            <button class="btn btn-outline" onclick="exportAllPlans('txt')">
+                            <button class="btn btn-primary" onclick="exportAllPlans('txt')">
                                 <i class="fas fa-file-alt"></i> Exportar como TXT
                             </button>
                         </div>
@@ -876,6 +915,16 @@
 
         // Inicialização
         document.addEventListener('DOMContentLoaded', function() {
+            // Verificar se bibliotecas necessárias estão carregadas
+            setTimeout(() => {
+                if (!window.docx || !window.docx.Document) {
+                    console.warn('⚠️ Biblioteca DOCX não carregada completamente. Algumas funcionalidades podem não funcionar.');
+                }
+                if (!window.jspdf || !window.html2canvas) {
+                    console.warn('⚠️ Bibliotecas PDF não carregadas completamente.');
+                }
+            }, 2000);
+
             initializeForm();
             loadSavedPlans();
             loadSettings();
@@ -1309,7 +1358,7 @@
                 const response = await fetch('/api/planos');
                 const result = await response.json();
 
-            const container = document.getElementById('plansList');
+            const container = document.getElementById('plansListSidebar');
 
                 if (!result.success || result.data.length === 0) {
                 container.innerHTML = '<p style="color: #7f8c8d; text-align: center;">Nenhum plano salvo ainda.</p>';
@@ -1342,7 +1391,7 @@
             });
             } catch (error) {
                 console.error('Erro ao carregar planos:', error);
-                const container = document.getElementById('plansList');
+                const container = document.getElementById('plansListSidebar');
                 container.innerHTML = '<p style="color: #e74c3c; text-align: center;">Erro ao carregar planos.</p>';
             }
         }
@@ -1609,6 +1658,10 @@
 
         async function exportToDOCX(data) {
             try {
+                if (!window.docx || !window.docx.Document) {
+                    throw new Error('Biblioteca DOCX não carregada. Tente recarregar a página.');
+                }
+
                 const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
 
                 const children = [];
@@ -2442,10 +2495,10 @@
                         <div class="meta"><strong>Público Alvo:</strong> ${plan.publico_alvo || 'Não informado'}</div>
                         <div class="meta"><strong>Data:</strong> ${plan.data_criacao ? new Date(plan.data_criacao).toLocaleDateString('pt-BR') : 'Data não informada'}</div>
                         <div class="plan-card-actions">
-                            <button class="btn btn-outline" onclick="loadPlan(${plan.id || 0})">
+                            <button class="btn btn-primary" onclick="loadPlan(${plan.id || 0})">
                                 <i class="fas fa-edit"></i> Editar
                             </button>
-                            <button class="btn btn-outline" onclick="deletePlan(${plan.id || 0})">
+                            <button class="btn btn-danger" onclick="deletePlan(${plan.id || 0})">
                                 <i class="fas fa-trash"></i> Excluir
                             </button>
                         </div>
@@ -2553,9 +2606,10 @@
                     throw new Error('Erro ao carregar planos');
                 }
 
-                const plans = await response.json();
+                const result = await response.json();
+                const plans = result.data || [];
 
-                if (plans.length === 0) {
+                if (!result.success || plans.length === 0) {
                     alert('Nenhum plano encontrado para exportar.');
                     return;
                 }
@@ -2740,6 +2794,11 @@ ${'='.repeat(30)}
 
         // Exportar todos os planos como DOCX
         async function exportAllPlansAsDOCX(plans) {
+            if (!window.docx || !window.docx.Document) {
+                alert('Biblioteca DOCX não carregada. Tente recarregar a página.');
+                return;
+            }
+
             const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
 
             const doc = new Document({
