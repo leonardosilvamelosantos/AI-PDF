@@ -446,6 +446,88 @@
                 flex-wrap: wrap;
             }
         }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--background);
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: var(--primary);
+        }
+
+        .modal-body {
+            flex: 1;
+            padding: 0;
+        }
+
+        /* Plan Cards Styles */
+        .plan-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .plan-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .plan-card h4 {
+            color: var(--primary);
+            margin: 0 0 10px 0;
+            font-size: 1.2rem;
+        }
+
+        .plan-card .meta {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .plan-card .meta strong {
+            color: var(--text);
+        }
+
+        .plan-card-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
     </style>
 </head>
 <body>
@@ -474,6 +556,9 @@
                 </li>
                 <li class="nav-tab" onclick="switchTab('preview')">
                     <i class="fas fa-eye"></i> Visualizar
+                </li>
+                <li class="nav-tab" onclick="switchTab('plans')">
+                    <i class="fas fa-list"></i> Planos
                 </li>
                 <li class="nav-tab" onclick="switchTab('export')">
                     <i class="fas fa-download"></i> Exportar
@@ -624,13 +709,69 @@
                 <div id="preview" class="tab-content">
                     <div class="actions-bar">
                         <h3><i class="fas fa-eye"></i> Visualização do Plano</h3>
-                        <button class="btn btn-primary" onclick="generatePreview()">
-                            <i class="fas fa-sync"></i> Atualizar
-                        </button>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-primary" onclick="generatePreview()">
+                                <i class="fas fa-sync"></i> Atualizar
+                            </button>
+                            <button class="btn btn-outline" onclick="showOriginalPDF()" id="originalPdfBtn" style="display: none;">
+                                <i class="fas fa-file-pdf"></i> Ver PDF Original
+                            </button>
+                        </div>
                     </div>
 
                     <div id="previewContent">
                         <!-- Conteúdo será gerado dinamicamente -->
+                    </div>
+
+                    <!-- Modal para visualização do PDF original -->
+                    <div id="pdfModal" class="modal" style="display: none;">
+                        <div class="modal-content" style="width: 90%; height: 90%; max-width: none;">
+                            <div class="modal-header">
+                                <h3><i class="fas fa-file-pdf"></i> PDF Original</h3>
+                                <button class="btn btn-outline" onclick="closePdfModal()">
+                                    <i class="fas fa-times"></i> Fechar
+                                </button>
+                            </div>
+                            <div class="modal-body" style="height: calc(100% - 60px);">
+                                <iframe id="pdfViewer" src="" style="width: 100%; height: 100%; border: none;"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Planos Cadastrados -->
+                <div id="plans" class="tab-content">
+                    <div class="actions-bar">
+                        <h3><i class="fas fa-list"></i> Planos de Aula Cadastrados</h3>
+                        <button class="btn btn-primary" onclick="loadAllPlans()">
+                            <i class="fas fa-sync"></i> Atualizar Lista
+                        </button>
+                    </div>
+
+                    <div id="plansList" style="margin-top: 20px;">
+                        <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                            <i class="fas fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
+                            <p>Carregando planos...</p>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 30px; padding: 20px; background: var(--background-secondary); border-radius: 8px;">
+                        <h4><i class="fas fa-file-export"></i> Exportar Todos os Planos</h4>
+                        <p style="margin-bottom: 15px; color: var(--text-secondary);">
+                            Exporte todos os planos cadastrados em formato resumido (escola, título, disciplina, público alvo e habilidades).
+                        </p>
+
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                            <button class="btn btn-outline" onclick="exportAllPlans('pdf')">
+                                <i class="fas fa-file-pdf"></i> Exportar como PDF
+                            </button>
+                            <button class="btn btn-outline" onclick="exportAllPlans('docx')">
+                                <i class="fas fa-file-word"></i> Exportar como Word
+                            </button>
+                            <button class="btn btn-outline" onclick="exportAllPlans('txt')">
+                                <i class="fas fa-file-alt"></i> Exportar como TXT
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -752,6 +893,8 @@
 
             if (tabName === 'preview') {
                 generatePreview();
+            } else if (tabName === 'plans') {
+                loadAllPlans();
             }
         }
 
@@ -2260,6 +2403,529 @@
                 alert('Erro ao salvar configurações: ' + error.message);
             }
         }
+
+        // ========================================
+        // FUNÇÕES PARA GERENCIAMENTO DE PLANOS
+        // ========================================
+
+        // Carregar todos os planos cadastrados
+        async function loadAllPlans() {
+            const plansList = document.getElementById('plansList');
+
+            try {
+                const response = await fetch('http://localhost:3000/api/planos');
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar planos');
+                }
+
+                const plans = await response.json();
+
+                if (plans.length === 0) {
+                    plansList.innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                            <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 20px;"></i>
+                            <h3>Nenhum plano encontrado</h3>
+                            <p>Comece criando seu primeiro plano de aula!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                plansList.innerHTML = plans.map(plan => `
+                    <div class="plan-card">
+                        <h4><i class="fas fa-book"></i> ${plan.titulo}</h4>
+                        <div class="meta"><strong>Escola:</strong> ${plan.escola || 'Não informado'}</div>
+                        <div class="meta"><strong>Disciplinas:</strong> ${plan.disciplinas || 'Não informado'}</div>
+                        <div class="meta"><strong>Público Alvo:</strong> ${plan.publico_alvo || 'Não informado'}</div>
+                        <div class="meta"><strong>Data:</strong> ${new Date(plan.data_criacao).toLocaleDateString('pt-BR')}</div>
+                        <div class="plan-card-actions">
+                            <button class="btn btn-outline" onclick="loadPlan(${plan.id})">
+                                <i class="fas fa-edit"></i> Editar
+                            </button>
+                            <button class="btn btn-outline" onclick="deletePlan(${plan.id})">
+                                <i class="fas fa-trash"></i> Excluir
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Erro ao carregar planos:', error);
+                plansList.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: var(--error);">
+                        <i class="fas fa-exclamation-triangle" style="font-size: 48px; margin-bottom: 20px;"></i>
+                        <h3>Erro ao carregar planos</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Carregar um plano específico para edição
+        async function loadPlan(planId) {
+            try {
+                const response = await fetch(`http://localhost:3000/api/planos/${planId}`);
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar plano');
+                }
+
+                const result = await response.json();
+                const planData = result.data;
+
+                // Popular o formulário com os dados do plano
+                populateForm(planData);
+
+                // Salvar dados atuais para comparação
+                currentPlanId = planId;
+                extractedData = planData;
+
+                // Mostrar botão do PDF original se existir
+                if (planData.arquivo_original) {
+                    document.getElementById('originalPdfBtn').style.display = 'inline-block';
+                    currentFile = { name: planData.arquivo_original };
+                }
+
+                // Mudar para a aba de edição
+                switchTab('editor');
+
+                console.log('Plano carregado para edição:', planData);
+
+            } catch (error) {
+                console.error('Erro ao carregar plano:', error);
+                alert('Erro ao carregar plano: ' + error.message);
+            }
+        }
+
+        // Excluir um plano
+        async function deletePlan(planId) {
+            if (!confirm('Tem certeza que deseja excluir este plano?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:3000/api/planos/${planId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erro ao excluir plano');
+                }
+
+                // Recarregar a lista de planos
+                loadAllPlans();
+                alert('Plano excluído com sucesso!');
+
+            } catch (error) {
+                console.error('Erro ao excluir plano:', error);
+                alert('Erro ao excluir plano: ' + error.message);
+            }
+        }
+
+        // ========================================
+        // FUNÇÕES DE EXPORTAÇÃO EM LOTE
+        // ========================================
+
+        // Exportar todos os planos em lote
+        async function exportAllPlans(format) {
+            try {
+                // Mostrar loading
+                const exportBtn = event.target;
+                const originalText = exportBtn.innerHTML;
+                exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exportando...';
+                exportBtn.disabled = true;
+
+                // Buscar todos os planos
+                const response = await fetch('http://localhost:3000/api/planos');
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar planos');
+                }
+
+                const plans = await response.json();
+
+                if (plans.length === 0) {
+                    alert('Nenhum plano encontrado para exportar.');
+                    return;
+                }
+
+                // Gerar conteúdo baseado no formato
+                let content = '';
+                let filename = '';
+                let mimeType = '';
+
+                switch (format) {
+                    case 'pdf':
+                        await exportAllPlansAsPDF(plans);
+                        break;
+
+                    case 'docx':
+                        await exportAllPlansAsDOCX(plans);
+                        break;
+
+                    case 'txt':
+                        content = generateAllPlansText(plans);
+                        filename = `todos_planos_aula_${new Date().toISOString().split('T')[0]}.txt`;
+                        mimeType = 'text/plain';
+
+                        // Download do arquivo
+                        const blob = new Blob([content], { type: mimeType });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+
+                        alert('Arquivo TXT exportado com sucesso!');
+                        break;
+                }
+
+            } catch (error) {
+                console.error('Erro na exportação:', error);
+                alert('Erro na exportação: ' + error.message);
+            } finally {
+                // Restaurar botão
+                if (exportBtn) {
+                    exportBtn.innerHTML = originalText;
+                    exportBtn.disabled = false;
+                }
+            }
+        }
+
+        // Gerar conteúdo TXT para todos os planos
+        function generateAllPlansText(plans) {
+            let content = `PLANOS DE AULA - RELATÓRIO GERAL
+${'='.repeat(50)}
+Data de geração: ${new Date().toLocaleString('pt-BR')}
+Total de planos: ${plans.length}
+
+${'='.repeat(50)}
+
+`;
+
+            plans.forEach((plan, index) => {
+                content += `${index + 1}. ${plan.titulo}
+${'-'.repeat(30)}
+Escola: ${plan.escola || 'Não informado'}
+Disciplinas: ${plan.disciplinas || 'Não informado'}
+Público Alvo: ${plan.publico_alvo || 'Não informado'}
+Duração: ${plan.duracao || 'Não informado'}
+
+Habilidades:
+${Array.isArray(plan.habilidades) ? plan.habilidades.map(h => `- ${h}`).join('\n') : 'Não informado'}
+
+Data de criação: ${new Date(plan.data_criacao).toLocaleDateString('pt-BR')}
+
+${'='.repeat(30)}
+
+`;
+            });
+
+            return content;
+        }
+
+        // Exportar todos os planos como PDF
+        async function exportAllPlansAsPDF(plans) {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+            // Configurações da página
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 20;
+            const contentWidth = pageWidth - (margin * 2);
+            let yPosition = margin;
+
+            // Título
+            pdf.setFontSize(20);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text('PLANOS DE AULA - RELATÓRIO GERAL', margin, yPosition);
+            yPosition += 15;
+
+            // Informações gerais
+            pdf.setFontSize(12);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(`Data de geração: ${new Date().toLocaleString('pt-BR')}`, margin, yPosition);
+            yPosition += 8;
+            pdf.text(`Total de planos: ${plans.length}`, margin, yPosition);
+            yPosition += 20;
+
+            // Processar cada plano
+            plans.forEach((plan, index) => {
+                // Verificar se precisa de nova página
+                if (yPosition > pageHeight - 60) {
+                    pdf.addPage();
+                    yPosition = margin;
+                }
+
+                // Título do plano
+                pdf.setFontSize(14);
+                pdf.setFont('helvetica', 'bold');
+                pdf.text(`${index + 1}. ${plan.titulo}`, margin, yPosition);
+                yPosition += 10;
+
+                // Informações do plano
+                pdf.setFontSize(10);
+                pdf.setFont('helvetica', 'normal');
+
+                const infoLines = [
+                    `Escola: ${plan.escola || 'Não informado'}`,
+                    `Disciplinas: ${plan.disciplinas || 'Não informado'}`,
+                    `Público Alvo: ${plan.publico_alvo || 'Não informado'}`,
+                    `Duração: ${plan.duracao || 'Não informado'}`
+                ];
+
+                infoLines.forEach(line => {
+                    pdf.text(line, margin, yPosition);
+                    yPosition += 6;
+                });
+
+                // Habilidades
+                yPosition += 4;
+                pdf.setFont('helvetica', 'bold');
+                pdf.text('Habilidades:', margin, yPosition);
+                yPosition += 6;
+
+                pdf.setFont('helvetica', 'normal');
+                if (Array.isArray(plan.habilidades) && plan.habilidades.length > 0) {
+                    plan.habilidades.forEach(habilidade => {
+                        // Quebrar linhas longas
+                        const lines = pdf.splitTextToSize(`• ${habilidade}`, contentWidth);
+                        lines.forEach(line => {
+                            if (yPosition > pageHeight - 20) {
+                                pdf.addPage();
+                                yPosition = margin;
+                            }
+                            pdf.text(line, margin + 5, yPosition);
+                            yPosition += 5;
+                        });
+                    });
+                } else {
+                    pdf.text('• Não informado', margin + 5, yPosition);
+                    yPosition += 5;
+                }
+
+                // Data e separador
+                yPosition += 8;
+                pdf.setFontSize(8);
+                pdf.setFont('helvetica', 'italic');
+                pdf.text(`Data de criação: ${new Date(plan.data_criacao).toLocaleDateString('pt-BR')}`, margin, yPosition);
+                yPosition += 10;
+
+                // Linha separadora
+                pdf.setLineWidth(0.5);
+                pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+                yPosition += 15;
+            });
+
+            // Salvar o PDF
+            const filename = `todos_planos_aula_${new Date().toISOString().split('T')[0]}.pdf`;
+            pdf.save(filename);
+            alert('Arquivo PDF exportado com sucesso!');
+        }
+
+        // Exportar todos os planos como DOCX
+        async function exportAllPlansAsDOCX(plans) {
+            const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
+
+            const doc = new Document({
+                sections: [{
+                    properties: {},
+                    children: [
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: "PLANOS DE AULA - RELATÓRIO GERAL",
+                                    bold: true,
+                                    size: 32
+                                })
+                            ],
+                            heading: HeadingLevel.TITLE
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `Data de geração: ${new Date().toLocaleString('pt-BR')}`,
+                                    size: 24
+                                })
+                            ]
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `Total de planos: ${plans.length}`,
+                                    size: 24
+                                })
+                            ]
+                        }),
+                        new Paragraph({
+                            children: [new TextRun({ text: "" })]
+                        })
+                    ]
+                }]
+            });
+
+            // Adicionar cada plano
+            plans.forEach((plan, index) => {
+                doc.addSection({
+                    children: [
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `${index + 1}. ${plan.titulo}`,
+                                    bold: true,
+                                    size: 28
+                                })
+                            ],
+                            heading: HeadingLevel.HEADING_1
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `Escola: ${plan.escola || 'Não informado'}`,
+                                    size: 24
+                                })
+                            ]
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `Disciplinas: ${plan.disciplinas || 'Não informado'}`,
+                                    size: 24
+                                })
+                            ]
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `Público Alvo: ${plan.publico_alvo || 'Não informado'}`,
+                                    size: 24
+                                })
+                            ]
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `Duração: ${plan.duracao || 'Não informado'}`,
+                                    size: 24
+                                })
+                            ]
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: "Habilidades:",
+                                    bold: true,
+                                    size: 24
+                                })
+                            ]
+                        })
+                    ].concat(
+                        Array.isArray(plan.habilidades) && plan.habilidades.length > 0
+                            ? plan.habilidades.map(habilidade =>
+                                new Paragraph({
+                                    children: [
+                                        new TextRun({
+                                            text: `• ${habilidade}`,
+                                            size: 24
+                                        })
+                                    ]
+                                })
+                            )
+                            : [new Paragraph({
+                                children: [
+                                    new TextRun({
+                                        text: "• Não informado",
+                                        size: 24
+                                    })
+                                ]
+                            })]
+                    ).concat([
+                        new Paragraph({
+                            children: [
+                                new TextRun({
+                                    text: `Data de criação: ${new Date(plan.data_criacao).toLocaleDateString('pt-BR')}`,
+                                    italics: true,
+                                    size: 20
+                                })
+                            ]
+                        }),
+                        new Paragraph({
+                            children: [new TextRun({ text: "" })]
+                        })
+                    ])
+                });
+            });
+
+            // Salvar o documento
+            const buffer = await Packer.toBuffer(doc);
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `todos_planos_aula_${new Date().toISOString().split('T')[0]}.docx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert('Arquivo DOCX exportado com sucesso!');
+        }
+
+        // ========================================
+        // FUNÇÕES PARA VISUALIZAÇÃO DE PDF ORIGINAL
+        // ========================================
+
+        // Mostrar PDF original no modal
+        async function showOriginalPDF() {
+            try {
+                // Buscar o plano atual para obter o nome do arquivo original
+                const response = await fetch(`http://localhost:3000/api/planos/${currentPlanId}`);
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar informações do plano');
+                }
+
+                const result = await response.json();
+                const arquivoOriginal = result.data.arquivo_original;
+
+                if (!arquivoOriginal) {
+                    alert('Arquivo original não encontrado para este plano.');
+                    return;
+                }
+
+                // Construir URL para o arquivo (assumindo que está na pasta uploads)
+                const pdfUrl = `http://localhost:3000/uploads/${arquivoOriginal}`;
+
+                // Mostrar modal com o PDF
+                const modal = document.getElementById('pdfModal');
+                const pdfViewer = document.getElementById('pdfViewer');
+
+                pdfViewer.src = pdfUrl;
+                modal.style.display = 'flex';
+
+            } catch (error) {
+                console.error('Erro ao mostrar PDF original:', error);
+                alert('Erro ao carregar PDF original: ' + error.message);
+            }
+        }
+
+        // Fechar modal do PDF
+        function closePdfModal() {
+            const modal = document.getElementById('pdfModal');
+            const pdfViewer = document.getElementById('pdfViewer');
+
+            modal.style.display = 'none';
+            pdfViewer.src = '';
+        }
+
+        // Fechar modal ao clicar fora
+        document.addEventListener('click', function(event) {
+            const modal = document.getElementById('pdfModal');
+            if (event.target === modal) {
+                closePdfModal();
+            }
+        });
 
         // Verificar conexão com API
         window.addEventListener('load', async () => {

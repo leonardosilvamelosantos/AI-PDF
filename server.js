@@ -779,6 +779,14 @@ app.get('/', (req, res) => {
   `);
 });
 
+// 🔹 Servir arquivos da pasta uploads (para visualização de PDFs originais)
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+
+// 🔹 Endpoint de saúde
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK', timestamp: new Date().toISOString() });
+});
+
 // 🔹 Start server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
