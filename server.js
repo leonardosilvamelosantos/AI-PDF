@@ -113,6 +113,82 @@ ${rawText}
   }
 }
 
+// 🔹 Função de fallback para extração básica de informações
+function extractBasicInfoFromText(text) {
+  console.log('🔄 Executando extração básica de fallback');
+
+  // Extração simples baseada em padrões de texto
+  const extractPattern = (pattern, flags = 'i') => {
+    const match = text.match(new RegExp(pattern, flags));
+    return match ? match[1]?.trim() || match[0]?.trim() : '';
+  };
+
+  const extractList = (patterns) => {
+    const results = [];
+    patterns.forEach(pattern => {
+      const matches = text.match(new RegExp(pattern, 'gi'));
+      if (matches) {
+        results.push(...matches.map(m => m.replace(/^[-•*]\s*/, '').trim()));
+      }
+    });
+    return [...new Set(results)]; // Remove duplicatas
+  };
+
+  const basicInfo = {
+    titulo: extractPattern('título[:\\s]*([^\\n]+)') ||
+            extractPattern('^([^\\n]{10,50})', 'm') ||
+            'Título não identificado',
+    disciplinas: extractList([
+      'disciplina[:\\s]*([^\\n]+)',
+      'matéria[:\\s]*([^\\n]+)',
+      'assunto[:\\s]*([^\\n]+)'
+    ]),
+    publicoAlvo: extractPattern('público[\\s-]alvo[:\\s]*([^\\n]+)') ||
+                 extractPattern('aluno[:\\s]*([^\\n]+)') ||
+                 extractPattern('série[:\\s]*([^\\n]+)') ||
+                 '',
+    duracao: extractPattern('duração[:\\s]*([^\\n]+)') ||
+             extractPattern('tempo[:\\s]*([^\\n]+)') ||
+             '',
+    escola: extractPattern('escola[:\\s]*([^\\n]+)') ||
+            extractPattern('instituição[:\\s]*([^\\n]+)') ||
+            '',
+    resumo: extractPattern('resumo[:\\s]*([^\\n]+)') ||
+            extractPattern('objetivo[:\\s]*([^\\n]+)') ||
+            'Informações básicas extraídas do documento',
+    objetivos: extractList([
+      'objetivo[:\\s]*([^\\n]+)',
+      'meta[:\\s]*([^\\n]+)',
+      'finalidade[:\\s]*([^\\n]+)'
+    ]),
+    habilidades: extractList([
+      'habilidade[:\\s]*([^\\n]+)',
+      'competência[:\\s]*([^\\n]+)',
+      'habilidade[:\\s]*([^\\n]+)'
+    ]),
+    recursos: extractList([
+      'recurso[:\\s]*([^\\n]+)',
+      'material[:\\s]*([^\\n]+)',
+      'equipamento[:\\s]*([^\\n]+)'
+    ]),
+    passoAPasso: [], // Fallback não extrai passos complexos
+    criteriosAvaliacao: extractList([
+      'avaliação[:\\s]*([^\\n]+)',
+      'critério[:\\s]*([^\\n]+)',
+      'rubrica[:\\s]*([^\\n]+)'
+    ])
+  };
+
+  console.log('📋 Extração básica concluída:', {
+    titulo: basicInfo.titulo,
+    disciplinas: basicInfo.disciplinas.length,
+    objetivos: basicInfo.objetivos.length,
+    recursos: basicInfo.recursos.length
+  });
+
+  return basicInfo;
+}
+
 // 🔹 Extrai texto cru do DOCX com processamento otimizado
 async function extractTextFromDOCX(filePath) {
   try {
@@ -204,96 +280,120 @@ async function parseWithAI(text) {
     throw new Error('OPENAI_API_KEY não configurada');
   }
 
-  const prompt = `
-Você é um organizador de planos de aula especialista em análise de documentos educacionais.
+  // Análise preliminar do texto para adaptar o prompt
+  const textLength = text.length;
+  const hasDetailedSteps = /etapa|passo|desenvolvimento|metodologia|sequência/i.test(text);
+  const hasObjectives = /objetivo/i.test(text);
+  const hasSkills = /habilidade|competência/i.test(text);
+  const hasEvaluation = /avaliação|critério/i.test(text);
 
-IMPORTANTE: Analise cuidadosamente o texto extraído do documento (PDF ou DOCX) e identifique TODAS as seções do plano de aula, especialmente os PASSOS A PASSO que devem ser extraídos de forma COMPLETA e DETALHADA.
+  console.log(`📊 Análise do documento: ${textLength} chars, passos: ${hasDetailedSteps}, objetivos: ${hasObjectives}, habilidades: ${hasSkills}, avaliação: ${hasEvaluation}`);
 
-**INSTRUÇÕES ESPECÍFICAS PARA PASSOS A PASSO:**
-- Procure por seções como: "Desenvolvimento", "Atividades", "Sequência Didática", "Passo a Passo", "Procedimentos", "Metodologia"
-- Cada passo deve ter: número/etapa, descrição detalhada e tempo estimado
-- Se não houver tempo especificado, use "N/T" (não informado)
-- Mantenha a ordem original dos passos do documento
-- Seja específico e detalhado nas descrições
+  let promptInstructions = "INSTRUÇÕES BÁSICAS:\n";
+  promptInstructions += "- Extraia todas as informações disponíveis no documento\n";
+  promptInstructions += "- Seja preciso e não invente informações\n";
+  promptInstructions += "- Retorne APENAS JSON válido\n";
 
-**FORMATO DE SAÍDA - APENAS JSON VÁLIDO:**
+  if (textLength > 10000) {
+    promptInstructions += "- Documento extenso: foque nas seções principais\n";
+  }
 
+  if (!hasDetailedSteps) {
+    promptInstructions += "- ATENÇÃO: Não há passos detalhados, deixe passoAPasso como array vazio\n";
+  } else {
+    promptInstructions += "- Para passos a passo: extraia TODOS os detalhes e tempos mencionados\n";
+  }
+
+  if (!hasObjectives) {
+    promptInstructions += "- ATENÇÃO: Não há objetivos claros, deixe objetivos como array vazio ou infira se houver indicações\n";
+  }
+
+  if (!hasSkills) {
+    promptInstructions += "- ATENÇÃO: Não há habilidades específicas, deixe habilidades como array vazio\n";
+  }
+
+  if (!hasEvaluation) {
+    promptInstructions += "- ATENÇÃO: Não há critérios de avaliação, deixe criteriosAvaliacao como array vazio\n";
+  }
+
+  const prompt = `${promptInstructions}
+
+FORMATO OBRIGATÓRIO:
 {
-  "titulo": "Título completo do plano de aula",
-  "disciplinas": ["Disciplina 1", "Disciplina 2"],
-  "publicoAlvo": "Faixa etária e série",
-  "duracao": "Tempo total estimado",
-  "escola": "Nome da escola (se mencionado no documento)",
-  "resumo": "Resumo completo do plano",
-  "objetivos": [
-    "Objetivo 1 detalhado",
-    "Objetivo 2 detalhado"
-  ],
-  "habilidades": [
-    "Habilidade 1 específica",
-    "Habilidade 2 específica"
-  ],
-  "recursos": [
-    "Recurso 1 específico",
-    "Recurso 2 específico"
-  ],
-  "passoAPasso": [
-    {
-      "etapa": 1,
-      "descricao": "Descrição completa e detalhada do primeiro passo, incluindo todas as atividades e procedimentos mencionados",
-      "tempo": "10 min"
-    },
-    {
-      "etapa": 2,
-      "descricao": "Descrição completa e detalhada do segundo passo, incluindo todas as atividades e procedimentos mencionados",
-      "tempo": "15 min"
-    }
-  ],
-  "criteriosAvaliacao": [
-    "Critério 1 específico",
-    "Critério 2 específico"
-  ]
+  "titulo": "string ou vazio se não encontrado",
+  "disciplinas": ["array com disciplinas encontradas ou vazio"],
+  "publicoAlvo": "string ou vazio se não encontrado",
+  "duracao": "string ou vazio se não encontrado",
+  "escola": "string ou vazio se não encontrado",
+  "resumo": "string ou vazio se não encontrado",
+  "objetivos": ["array com objetivos encontrados ou vazio"],
+  "habilidades": ["array com habilidades encontradas ou vazio"],
+  "recursos": ["array com recursos encontrados ou vazio"],
+  "passoAPasso": [{"etapa": 1, "descricao": "string", "tempo": "string"} ou vazio se não houver passos],
+  "criteriosAvaliacao": ["array com critérios encontrados ou vazio"]
 }
 
-**IMPORTANTE:**
-- Analise TODO o texto fornecido
-- Não omita nenhum passo dos procedimentos
-- Mantenha as descrições originais mas organizadas
-- Garanta que todos os passos estão incluídos na sequência correta
+IMPORTANTE: Nunca retorne null, sempre use arrays vazios [] ou strings vazias "" para campos não encontrados.
 
-Texto do PDF para análise:
-"""${text}"""
+DOCUMENTO PARA ANÁLISE:
+${text}
 `;
 
   try {
-    console.log('🤖 Enviando para IA - Tamanho do texto:', text.length);
-    console.log('📋 Texto enviado (primeiros 500 caracteres):', text.substring(0, 500) + '...');
+    // Log otimizado para reduzir verbosidade
+    if (text.length > 1000) {
+      console.log(`🤖 Processando documento grande (${text.length} chars)`);
+    } else {
+      console.log(`🤖 Processando documento (${text.length} chars)`);
+    }
 
     const response = await client.chat.completions.create({
       model: "gpt-4o",
       messages: [{ role: "user", content: prompt }],
-      temperature: 0.1, // Reduzido para mais consistência
-      max_tokens: 4000, // Aumentado para respostas mais completas
-      response_format: { type: "json_object" }, // força JSON válido
+      temperature: 0.1,
+      max_tokens: 3000,
+      response_format: { type: "json_object" },
     });
 
     const rawResponse = response.choices[0].message.content;
-    console.log('📥 Resposta bruta da IA:', rawResponse);
+    console.log('📥 Resposta bruta da IA:', rawResponse.substring(0, 200) + '...');
 
-    const parsedResponse = JSON.parse(rawResponse);
-    console.log('✅ JSON parseado - Passos encontrados:', parsedResponse.passoAPasso?.length || 0);
-
-    // Log detalhado dos passos a passo
-    if (parsedResponse.passoAPasso && parsedResponse.passoAPasso.length > 0) {
-      console.log('📋 Detalhes dos passos:');
-      parsedResponse.passoAPasso.forEach((passo, index) => {
-        console.log(`  ${index + 1}. Etapa ${passo.etapa}: ${passo.descricao?.substring(0, 100)}... (${passo.tempo})`);
-      });
-    } else {
-      console.log('⚠️ Nenhum passo a passo foi identificado!');
+    let parsedResponse;
+    try {
+      parsedResponse = JSON.parse(rawResponse);
+    } catch (parseError) {
+      console.error('❌ Erro ao fazer parse do JSON da IA:', parseError.message);
+      // Fallback: tenta extrair informações básicas do texto original
+      const fallbackResponse = extractBasicInfoFromText(text);
+      console.log('🔄 Usando extração básica como fallback');
+      return fallbackResponse;
     }
 
-    return parsedResponse;
+    // Validação e sanitização dos dados
+    const validatedResponse = {
+      titulo: (parsedResponse.titulo || '').trim(),
+      disciplinas: Array.isArray(parsedResponse.disciplinas) ? parsedResponse.disciplinas.filter(d => d && d.trim()) : [],
+      publicoAlvo: (parsedResponse.publicoAlvo || '').trim(),
+      duracao: (parsedResponse.duracao || '').trim(),
+      escola: (parsedResponse.escola || '').trim(),
+      resumo: (parsedResponse.resumo || '').trim(),
+      objetivos: Array.isArray(parsedResponse.objetivos) ? parsedResponse.objetivos.filter(obj => obj && obj.trim()) : [],
+      habilidades: Array.isArray(parsedResponse.habilidades) ? parsedResponse.habilidades.filter(h => h && h.trim()) : [],
+      recursos: Array.isArray(parsedResponse.recursos) ? parsedResponse.recursos.filter(r => r && r.trim()) : [],
+      passoAPasso: Array.isArray(parsedResponse.passoAPasso) ? parsedResponse.passoAPasso.filter(step => step && step.descricao && step.descricao.trim()) : [],
+      criteriosAvaliacao: Array.isArray(parsedResponse.criteriosAvaliacao) ? parsedResponse.criteriosAvaliacao.filter(c => c && c.trim()) : []
+    };
+
+    // Log conciso dos resultados
+    const stats = `${validatedResponse.objetivos.length} objetivos, ${validatedResponse.passoAPasso.length} passos, ${validatedResponse.criteriosAvaliacao.length} critérios`;
+    console.log(`✅ Processamento concluído: ${stats}`);
+
+    // Log detalhado apenas se houver passos ou se for debug
+    if (validatedResponse.passoAPasso?.length > 0) {
+      console.log(`📋 Passos identificados: ${validatedResponse.passoAPasso.length}`);
+    }
+
+    return validatedResponse;
   } catch (error) {
     console.error('❌ Erro na API OpenAI:', error);
     console.error('Stack trace:', error.stack);
@@ -366,14 +466,33 @@ app.post("/parse-plan", upload.single("file"), async (req, res) => {
   }
 });
 
-// 🔹 Função auxiliar para normalização de texto
+// 🔹 Função auxiliar para normalização de texto otimizada
 function normalizeText(text) {
-  return text
+  // Limita tamanho do texto para evitar processamento excessivo
+  const MAX_TEXT_LENGTH = 50000;
+  let normalizedText = text;
+
+  if (normalizedText.length > MAX_TEXT_LENGTH) {
+    console.log(`📏 Texto muito longo (${normalizedText.length} chars), truncando para ${MAX_TEXT_LENGTH}`);
+    normalizedText = normalizedText.substring(0, MAX_TEXT_LENGTH) + "\n[TEXTO TRUNCADO PARA OTIMIZAÇÃO]";
+  }
+
+  // Limpa caracteres especiais e emojis que podem causar problemas
+  normalizedText = normalizedText
+    .replace(/[\u{1F600}-\u{1F64F}]/gu, '') // Emojis de faces
+    .replace(/[\u{1F300}-\u{1F5FF}]/gu, '') // Emojis de símbolos
+    .replace(/[\u{1F680}-\u{1F6FF}]/gu, '') // Emojis de transporte
+    .replace(/[\u{1F1E0}-\u{1F1FF}]/gu, '') // Bandeiras
+    .replace(/[\u{2600}-\u{26FF}]/gu, '') // Símbolos diversos
+    .replace(/═══+|══+|══/g, '') // Linhas de separação
+    .replace(/[╔╗╚╝║═╠╣╦╩╬]/g, '') // Caracteres de tabela
     .replace(/\r/g, "\n")
     .replace(/\u0000/g, "")
     .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
+    .replace(/\n{4,}/g, "\n\n\n") // Máximo de 3 quebras de linha
     .trim();
+
+  return normalizedText;
 }
 
 // 🔹 Tratamento unificado de erros

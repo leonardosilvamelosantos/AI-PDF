@@ -2418,9 +2418,12 @@
                     throw new Error('Erro ao carregar planos');
                 }
 
-                const plans = await response.json();
+                const data = await response.json();
+                const plans = Array.isArray(data) ? data : (data.data || []);
 
-                if (plans.length === 0) {
+                console.log('📊 Planos carregados:', plans.length, 'itens');
+
+                if (!Array.isArray(plans) || plans.length === 0) {
                     plansList.innerHTML = `
                         <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
                             <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 20px;"></i>
@@ -2433,16 +2436,16 @@
 
                 plansList.innerHTML = plans.map(plan => `
                     <div class="plan-card">
-                        <h4><i class="fas fa-book"></i> ${plan.titulo}</h4>
+                        <h4><i class="fas fa-book"></i> ${plan.titulo || 'Título não informado'}</h4>
                         <div class="meta"><strong>Escola:</strong> ${plan.escola || 'Não informado'}</div>
                         <div class="meta"><strong>Disciplinas:</strong> ${plan.disciplinas || 'Não informado'}</div>
                         <div class="meta"><strong>Público Alvo:</strong> ${plan.publico_alvo || 'Não informado'}</div>
-                        <div class="meta"><strong>Data:</strong> ${new Date(plan.data_criacao).toLocaleDateString('pt-BR')}</div>
+                        <div class="meta"><strong>Data:</strong> ${plan.data_criacao ? new Date(plan.data_criacao).toLocaleDateString('pt-BR') : 'Data não informada'}</div>
                         <div class="plan-card-actions">
-                            <button class="btn btn-outline" onclick="loadPlan(${plan.id})">
+                            <button class="btn btn-outline" onclick="loadPlan(${plan.id || 0})">
                                 <i class="fas fa-edit"></i> Editar
                             </button>
-                            <button class="btn btn-outline" onclick="deletePlan(${plan.id})">
+                            <button class="btn btn-outline" onclick="deletePlan(${plan.id || 0})">
                                 <i class="fas fa-trash"></i> Excluir
                             </button>
                         </div>
@@ -2463,6 +2466,11 @@
 
         // Carregar um plano específico para edição
         async function loadPlan(planId) {
+            if (!planId || planId <= 0) {
+                alert('ID do plano inválido');
+                return;
+            }
+
             try {
                 const response = await fetch(`http://localhost:3000/api/planos/${planId}`);
                 if (!response.ok) {
@@ -2470,7 +2478,7 @@
                 }
 
                 const result = await response.json();
-                const planData = result.data;
+                const planData = result.data || result;
 
                 // Popular o formulário com os dados do plano
                 populateForm(planData);
@@ -2498,6 +2506,11 @@
 
         // Excluir um plano
         async function deletePlan(planId) {
+            if (!planId || planId <= 0) {
+                alert('ID do plano inválido');
+                return;
+            }
+
             if (!confirm('Tem certeza que deseja excluir este plano?')) {
                 return;
             }
