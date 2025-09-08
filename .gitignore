@@ -1,0 +1,28 @@
+# Arquivos temporários do SQLite
+*.db-shm
+*.db-wal
+
+# Diretório de uploads (arquivos temporários)
+uploads/*
+
+# Logs
+logs/
+*.log
+
+# Node modules
+node_modules/
+
+# Arquivos de ambiente
+.env
+
+# Arquivos de sistema
+.DS_Store
+Thumbs.db
+
+# Arquivos de backup
+*.bak
+*.backup
+
+# Arquivos temporários
+*.tmp
+*.temp
