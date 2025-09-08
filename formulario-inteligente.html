@@ -486,9 +486,9 @@
             <aside class="sidebar">
                 <div class="upload-area" id="uploadArea">
                     <i class="fas fa-cloud-upload-alt"></i>
-                    <h4>Upload de PDF</h4>
-                    <p>Arraste um arquivo ou clique para selecionar</p>
-                    <input type="file" id="fileInput" accept=".pdf">
+                    <h4>Upload de Documento</h4>
+                    <p>Arraste um PDF ou DOCX ou clique para selecionar</p>
+                    <input type="file" id="fileInput" accept=".pdf,.docx,.doc">
                 </div>
 
                 <div class="file-info" id="fileInfo" style="display: none;">
@@ -560,6 +560,11 @@
                                 <div class="form-group">
                                     <label><i class="fas fa-clock"></i> Duração</label>
                                     <input type="text" id="duracao" name="duracao">
+                                </div>
+
+                                <div class="form-group">
+                                    <label><i class="fas fa-school"></i> Escola</label>
+                                    <input type="text" id="escola" name="escola" value="Escola" onfocus="if(this.value=='Escola'){this.value=''}" onblur="if(this.value==''){this.value='Escola'}">
                                 </div>
 
                                 <div class="form-group">
@@ -764,10 +769,11 @@
             e.preventDefault();
             uploadArea.classList.remove('dragover');
             const files = e.dataTransfer.files;
-            if (files.length > 0 && files[0].type === 'application/pdf') {
+            const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'];
+            if (files.length > 0 && allowedTypes.includes(files[0].type)) {
                 handleFileSelection(files[0]);
             } else {
-                showError('Por favor, selecione apenas arquivos PDF.');
+                showError('Por favor, selecione apenas arquivos PDF ou DOCX.');
             }
         });
 
@@ -785,9 +791,19 @@
             currentFile = file;
             fileName.textContent = file.name;
             fileSize.textContent = formatFileSize(file.size);
+
+            // Atualizar ícone baseado no tipo de arquivo
+            const fileIcon = fileInfo.querySelector('i');
+            if (file.type === 'application/pdf') {
+                fileIcon.className = 'fas fa-file-pdf';
+            } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+                       file.type === 'application/msword') {
+                fileIcon.className = 'fas fa-file-word';
+            }
+
             fileInfo.style.display = 'block';
 
-            processPDF(file);
+            processDocument(file);
         }
 
         function formatFileSize(bytes) {
@@ -798,7 +814,7 @@
             return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
 
-        async function processPDF(file) {
+        async function processDocument(file) {
             const formData = new FormData();
             formData.append('file', file);
 
@@ -848,6 +864,7 @@
             document.getElementById('disciplinas').value = Array.isArray(data.disciplinas) ? data.disciplinas.join(', ') : (data.disciplinas || '');
             document.getElementById('publicoAlvo').value = data.publicoAlvo || '';
             document.getElementById('duracao').value = data.duracao || '';
+            document.getElementById('escola').value = data.escola || 'Escola';
             document.getElementById('resumo').value = data.resumo || '';
 
             console.log('📋 Dados básicos populados');
@@ -1013,11 +1030,13 @@
         }
 
         function collectFormData() {
+            const escolaValue = document.getElementById('escola').value;
             const data = {
                 titulo: document.getElementById('titulo').value,
                 disciplinas: document.getElementById('disciplinas').value.split(',').map(d => d.trim()).filter(d => d),
                 publicoAlvo: document.getElementById('publicoAlvo').value,
                 duracao: document.getElementById('duracao').value,
+                escola: escolaValue === 'Escola' ? '' : escolaValue, // Não salvar o placeholder
                 resumo: document.getElementById('resumo').value,
                 objetivos: collectArrayData('objetivosContainer'),
                 habilidades: collectArrayData('habilidadesContainer'),
@@ -1029,6 +1048,7 @@
             // Debug logs para verificar se os dados estão sendo coletados
             console.log('📝 Dados coletados do formulário:');
             console.log('📋 Título:', data.titulo);
+            console.log('🏫 Escola:', data.escola);
             console.log('📚 Disciplinas:', data.disciplinas);
             console.log('🎯 Objetivos:', data.objetivos);
             console.log('🧠 Habilidades:', data.habilidades);
@@ -1246,6 +1266,7 @@
                             <p><strong>Disciplinas:</strong> ${Array.isArray(data.disciplinas) ? data.disciplinas.join(', ') : data.disciplinas}</p>
                             <p><strong>Público Alvo:</strong> ${data.publicoAlvo}</p>
                             <p><strong>Duração:</strong> ${data.duracao}</p>
+                            <p><strong>Escola:</strong> ${data.escola && data.escola !== 'Escola' ? data.escola : 'Não informado'}</p>
                         </div>
                         <div>
                             <h3 style="color: var(--secondary); margin-bottom: 10px;">Resumo</h3>

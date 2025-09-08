@@ -3,20 +3,27 @@ import multer from "multer";
 import fs from "fs";
 import OpenAI from "openai";
 import dotenv from "dotenv";
+import mammoth from "mammoth";
 
 dotenv.config();
 const app = express();
 const upload = multer({
   dest: "uploads/",
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/pdf') {
+    const allowedMimes = [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/msword'
+    ];
+
+    if (allowedMimes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Apenas arquivos PDF são permitidos'), false);
+      cb(new Error('Apenas arquivos PDF e DOCX são permitidos'), false);
     }
   },
   limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB limite
+    fileSize: 15 * 1024 * 1024 // 15MB limite para DOCX (podem ser maiores)
   }
 });
 
@@ -106,6 +113,91 @@ ${rawText}
   }
 }
 
+// 🔹 Extrai texto cru do DOCX com processamento otimizado
+async function extractTextFromDOCX(filePath) {
+  try {
+    console.log(`📂 Lendo arquivo DOCX: ${filePath}`);
+
+    // Verificar se o arquivo existe
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`Arquivo não encontrado: ${filePath}`);
+    }
+
+    // Verificar tamanho do arquivo
+    const stats = fs.statSync(filePath);
+    console.log(`📊 Tamanho do arquivo: ${stats.size} bytes`);
+
+    // Ler o buffer do arquivo
+    const buffer = fs.readFileSync(filePath);
+    console.log(`🔄 Buffer criado com ${buffer.length} bytes`);
+
+    // Extrair texto usando mammoth
+    const result = await mammoth.extractRawText({ buffer: buffer });
+
+    // Obter o texto extraído
+    let rawText = result.value;
+
+    // Log das primeiras linhas para verificar estrutura
+    const lines = rawText.split('\n').slice(0, 10);
+    console.log('📄 Primeiras linhas do DOCX:');
+    lines.forEach((line, i) => {
+      if (line.trim()) {
+        console.log(`  ${i + 1}: ${line.substring(0, 80)}${line.length > 80 ? '...' : ''}`);
+      }
+    });
+
+    // Procurar por padrões comuns de seções
+    const sectionPatterns = [
+      /desenvolvimento|atividades|metodologia|procedimentos|passo.?passo|sequência/i,
+      /etapa|passo|fase|atividade/i,
+      /\d+\.\s+|•\s+|\*\s+/g
+    ];
+
+    let hasStepsSection = false;
+    sectionPatterns.forEach(pattern => {
+      if (pattern.test(rawText)) {
+        console.log(`✅ Padrão encontrado: ${pattern}`);
+        if (pattern.source.includes('passo|etapa|fase')) {
+          hasStepsSection = true;
+        }
+      }
+    });
+
+    if (hasStepsSection) {
+      console.log('🎯 Seção de passos identificada no DOCX');
+    } else {
+      console.log('⚠️ Seção de passos pode não estar clara no DOCX');
+    }
+
+    console.log(`📝 Texto extraído: ${rawText.length} caracteres`);
+
+    // Verificar se houve mensagens de erro na extração
+    if (result.messages && result.messages.length > 0) {
+      console.log('⚠️ Avisos durante extração:', result.messages);
+    }
+
+    // Adicionar informações sobre estrutura do documento
+    const enhancedText = `
+ESTRUTURA DO DOCUMENTO:
+- Total de caracteres: ${rawText.length}
+- Número de linhas: ${rawText.split('\n').length}
+- Possui seção de passos: ${hasStepsSection ? 'SIM' : 'NÃO'}
+- Tipo: DOCX
+
+CONTEÚDO EXTRAÍDO:
+${rawText}
+`;
+
+    console.log('🔧 Texto enhanced preparado para IA');
+    return enhancedText;
+
+  } catch (error) {
+    console.error('❌ Erro detalhado ao extrair texto do DOCX:', error);
+    console.error('Stack trace:', error.stack);
+    throw new Error(`Falha na extração de texto do DOCX: ${error.message}`);
+  }
+}
+
 // 🔹 Envia texto para a IA e pede JSON padronizado
 async function parseWithAI(text) {
   if (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY === 'coloque_sua_api_key_aqui') {
@@ -115,7 +207,7 @@ async function parseWithAI(text) {
   const prompt = `
 Você é um organizador de planos de aula especialista em análise de documentos educacionais.
 
-IMPORTANTE: Analise cuidadosamente o texto extraído do PDF e identifique TODAS as seções do plano de aula, especialmente os PASSOS A PASSO que devem ser extraídos de forma COMPLETA e DETALHADA.
+IMPORTANTE: Analise cuidadosamente o texto extraído do documento (PDF ou DOCX) e identifique TODAS as seções do plano de aula, especialmente os PASSOS A PASSO que devem ser extraídos de forma COMPLETA e DETALHADA.
 
 **INSTRUÇÕES ESPECÍFICAS PARA PASSOS A PASSO:**
 - Procure por seções como: "Desenvolvimento", "Atividades", "Sequência Didática", "Passo a Passo", "Procedimentos", "Metodologia"
@@ -131,6 +223,7 @@ IMPORTANTE: Analise cuidadosamente o texto extraído do PDF e identifique TODAS 
   "disciplinas": ["Disciplina 1", "Disciplina 2"],
   "publicoAlvo": "Faixa etária e série",
   "duracao": "Tempo total estimado",
+  "escola": "Nome da escola (se mencionado no documento)",
   "resumo": "Resumo completo do plano",
   "objetivos": [
     "Objetivo 1 detalhado",
@@ -225,14 +318,25 @@ app.post("/parse-plan", upload.single("file"), async (req, res) => {
     }
 
     const filePath = req.file.path;
-    console.log(`📄 Processando: ${req.file.originalname}`);
+    const fileType = req.file.mimetype;
+    console.log(`📄 Processando: ${req.file.originalname} (${fileType})`);
 
-    // Extração e processamento
-    const rawText = await extractTextFromPDF(filePath);
+    // Determinar o tipo de arquivo e extrair texto apropriadamente
+    let rawText;
+    if (fileType === 'application/pdf') {
+      rawText = await extractTextFromPDF(filePath);
+    } else if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+               fileType === 'application/msword') {
+      rawText = await extractTextFromDOCX(filePath);
+    } else {
+      throw new Error(`Tipo de arquivo não suportado: ${fileType}`);
+    }
+
+    // Normalização e processamento com IA
     const cleanText = normalizeText(rawText);
     const structuredPlan = await parseWithAI(cleanText);
 
-    // Limpeza
+    // Limpeza do arquivo temporário
     fs.unlinkSync(filePath);
 
     console.log(`✅ Processamento concluído: ${req.file.originalname}`);
@@ -246,8 +350,17 @@ app.post("/parse-plan", upload.single("file"), async (req, res) => {
       fs.unlinkSync(req.file.path);
     }
 
+    // Determinar mensagem de erro baseada no tipo de arquivo
+    let errorMessage = "Erro ao processar o arquivo";
+    if (req.file?.mimetype === 'application/pdf') {
+      errorMessage = "Erro ao processar o PDF";
+    } else if (req.file?.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+               req.file?.mimetype === 'application/msword') {
+      errorMessage = "Erro ao processar o DOCX";
+    }
+
     res.status(500).json({
-      error: "Erro ao processar o PDF",
+      error: errorMessage,
       details: err.message
     });
   }
@@ -267,7 +380,7 @@ function normalizeText(text) {
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     const messages = {
-      'LIMIT_FILE_SIZE': 'Arquivo muito grande. Limite: 10MB',
+      'LIMIT_FILE_SIZE': 'Arquivo muito grande. Limite: 15MB para DOCX, 10MB para PDF',
       'LIMIT_UNEXPECTED_FILE': 'Tipo de arquivo não permitido'
     };
     return res.status(400).json({
@@ -275,7 +388,7 @@ app.use((error, req, res, next) => {
     });
   }
 
-  if (error.message?.includes('PDF')) {
+  if (error.message?.includes('PDF') || error.message?.includes('DOCX') || error.message?.includes('suportado')) {
     return res.status(400).json({ error: error.message });
   }
 

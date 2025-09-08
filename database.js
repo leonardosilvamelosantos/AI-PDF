@@ -50,20 +50,34 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_planos_status ON planos_aula(status);
 `);
 
+// Migração: adicionar coluna escola se não existir
+try {
+  const tableInfo = db.prepare("PRAGMA table_info(planos_aula)").all();
+  const hasEscolaColumn = tableInfo.some(column => column.name === 'escola');
+
+  if (!hasEscolaColumn) {
+    console.log('🔄 Adicionando coluna escola à tabela planos_aula...');
+    db.exec('ALTER TABLE planos_aula ADD COLUMN escola TEXT');
+    console.log('✅ Coluna escola adicionada com sucesso!');
+  }
+} catch (error) {
+  console.error('Erro durante migração:', error);
+}
+
 // Prepared statements para operações CRUD
 const statements = {
   // Planos
   insertPlano: db.prepare(`
     INSERT INTO planos_aula (
-      titulo, disciplinas, publico_alvo, duracao, resumo,
+      titulo, disciplinas, publico_alvo, duracao, escola, resumo,
       objetivos, habilidades, recursos, criterios_avaliacao, passo_a_passo,
       arquivo_original
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
 
   updatePlano: db.prepare(`
     UPDATE planos_aula SET
-      titulo = ?, disciplinas = ?, publico_alvo = ?, duracao = ?, resumo = ?,
+      titulo = ?, disciplinas = ?, publico_alvo = ?, duracao = ?, escola = ?, resumo = ?,
       objetivos = ?, habilidades = ?, recursos = ?, criterios_avaliacao = ?, passo_a_passo = ?,
       data_atualizacao = CURRENT_TIMESTAMP
     WHERE id = ?
@@ -121,6 +135,7 @@ export const PlanoDatabase = {
         Array.isArray(planoData.disciplinas) ? planoData.disciplinas.join(', ') : (planoData.disciplinas || ''),
         planoData.publico_alvo || '',
         planoData.duracao || '',
+        planoData.escola || '',
         planoData.resumo || '',
         JSON.stringify(planoData.objetivos || []),
         JSON.stringify(planoData.habilidades || []),
@@ -147,6 +162,7 @@ export const PlanoDatabase = {
         Array.isArray(planoData.disciplinas) ? planoData.disciplinas.join(', ') : (planoData.disciplinas || ''),
         planoData.publico_alvo || '',
         planoData.duracao || '',
+        planoData.escola || '',
         planoData.resumo || '',
         JSON.stringify(planoData.objetivos || []),
         JSON.stringify(planoData.habilidades || []),
